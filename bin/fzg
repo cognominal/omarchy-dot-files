@@ -1,0 +1,19 @@
+#!/bin/sh
+# fzg — fzf-pick a directory under ~/git and open it in nvim.
+# Cancel fzf (Esc / Ctrl-C) exits silently with code 1.
+# Override the root with FZG_GIT_ROOT.
+
+set -eu
+
+root="${FZG_GIT_ROOT:-$HOME/git}"
+
+[ -d "$root" ] || { echo "fzg: '$root' not found" >&2; exit 1; }
+
+sel=$(
+  find "$root" -maxdepth 1 -mindepth 1 -type d ! -name '.*' -print |
+    sort |
+    fzf --height 40% --reverse --border
+) || exit 1
+
+cd "$sel"
+exec nvim .
