@@ -31,3 +31,6 @@
 # General caches
 **/.cache/
 **/node_modules/
+
+# Claude Code: claude.ai skill sync state, machine/account-specific
+/claude/skills/synced/
