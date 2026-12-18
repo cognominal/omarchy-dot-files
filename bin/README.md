@@ -97,11 +97,13 @@ workspace. Bound to SUPER + N in Hyprland, and aliased to `twd` in zsh.
 
 ```sh
 tuios-workspace-dev [--harness H] [--shell S] [--no-attach]
-                    [--reopen] [--yes] [WORKTREE_NAME]
+                    [--new] [--yes] [WORKTREE_NAME]
 ```
 
-With a name, the worktree and its branch are created under that name; without
-one, you are prompted. The name must start with a letter or digit and may use
+With a name, the worktree and its branch are created under that name. Without
+one, run in a clone or a worktree, that checkout is reopened (or gets its
+first session); run elsewhere (SUPER + N), or with `--new`, you are prompted
+for a name. The name must start with a letter or digit and may use
 letters, digits, dots, hyphens, underscores and slashes (a `/` becomes `-` in
 the folder name).
 
@@ -110,15 +112,16 @@ the folder name).
 - `--shell S`: `zsh`, `irak` or `auto` (default): irak in `cognominal---rak`
   worktrees, zsh elsewhere. `$TWD_SHELL` sets the default.
 - `--no-attach`: leave the session detached.
-- `--reopen`: with no name, reopen the checkout you are in (a worktree, or
-  the clone itself) instead of making a new one.
+- `--new`: with no name, in a checkout: prompt for a new worktree instead of
+  reopening the checkout.
 - `--yes`: close the old sessions without asking.
 
 ### Reopening
 
-When the name is a branch already checked out (in a worktree or in the clone
-itself), or `~/wt/<repo>/<name>` exists, nothing new is created: that
-checkout is reopened. After you confirm, the sessions open in it are renamed
+Run with no name in a clone or a worktree, or given a branch already checked
+out (in a worktree or in the clone itself), or a name for which
+`~/wt/<repo>/<name>` exists, nothing new is created: that checkout is
+reopened. After you confirm, the sessions open in it are renamed
 `<name>-closing-<pid>`, a new session takes the old name and gets the four
 workspaces, the clients showing the old sessions move to it, and the old
 sessions are closed. What ran in them is lost: agents, unsaved nvim buffers.

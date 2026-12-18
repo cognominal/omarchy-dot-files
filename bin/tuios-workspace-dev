@@ -18,10 +18,11 @@ warn() { echo "$SCRIPT_NAME: warning: $*" >&2; }
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     cat <<'EOF'
 Usage: tuios-workspace-dev [--harness H] [--shell S] [--no-attach]
-                           [--reopen] [--yes] [WORKTREE_NAME]
+                           [--new] [--yes] [WORKTREE_NAME]
 
 Creates a tuios session backed by a new git worktree of a repo
-(~/wt/<repo>/<branch>), with one tool per workspace, each named after it:
+(~/wt/<repo>/<branch>), or reopens one, with one tool per workspace, each
+named after it:
 
   1 the harness   2 nvim (LazyVim)   3 lg (lazygit)   4 the shell
 
@@ -29,8 +30,9 @@ The repo is the one you run this from, or, when you run it from somewhere
 else (a Hyprland keybinding, say), the only repo tuios knows, or one you
 pick when it knows several.
 
-WORKTREE_NAME names the new worktree and its branch. Without it, you are
-prompted for one.
+WORKTREE_NAME names the new worktree and its branch. Without it, run in a
+clone or a worktree, that checkout is reopened (see below); run elsewhere,
+or with --new, you are prompted for a name.
 
 When WORKTREE_NAME is already checked out, in a worktree or in the clone
 itself, or ~/wt/<repo>/<WORKTREE_NAME> exists, that checkout is reopened
@@ -47,8 +49,8 @@ Options:
                cognominal---rak worktrees, zsh elsewhere. Default from
                $TWD_SHELL.
   --no-attach  leave the session detached (attach with: tuios attach NAME)
-  --reopen     with no WORKTREE_NAME: reopen the checkout you are in (a
-               worktree or the clone), rather than make a new one
+  --new        with no WORKTREE_NAME, in a checkout: prompt for the name of
+               a new worktree rather than reopen the checkout
   --yes        close the old sessions without asking
 
 irak is the worktree's own ./rak when it is built, else the one of the
@@ -60,8 +62,8 @@ omarchy-menu-select for the prompts.
 Examples:
   tuios-workspace-dev fix-login
   tuios-workspace-dev --harness claude parse-heredoc
-  tuios-workspace-dev            # prompts for the name
-  tuios-workspace-dev --reopen   # in a pane: rebuild this session
+  tuios-workspace-dev            # in a checkout: (re)open its session
+  tuios-workspace-dev --new      # prompts for the name of a new worktree
 EOF
     exit 0
 fi
@@ -71,6 +73,7 @@ SHELL_KIND="${TWD_SHELL:-auto}"
 WT_NAME=""
 ATTACH=1
 REOPEN=0
+NEW=0
 YES=0
 HARNESS_GIVEN=0
 [[ -z "${TWD_HARNESS:-}" ]] || HARNESS_GIVEN=1
@@ -81,7 +84,8 @@ while [[ $# -gt 0 ]]; do
         --shell) [[ $# -ge 2 ]] || die "--shell needs a value"; SHELL_KIND="$2"; shift 2 ;;
         --shell=*) SHELL_KIND="${1#*=}"; shift ;;
         --no-attach) ATTACH=0; shift ;;
-        --reopen) REOPEN=1; shift ;;
+        --reopen) REOPEN=1; shift ;;  # the default in a checkout; kept for old habits
+        --new) NEW=1; shift ;;
         --yes|-y) YES=1; shift ;;
         -*) die "unknown option '$1' (see: $SCRIPT_NAME --help)" ;;
         *) [[ -z "$WT_NAME" ]] || die "too many arguments (see: $SCRIPT_NAME --help)"
@@ -171,9 +175,11 @@ CURRENT_BRANCH=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null) ||
 
 WT_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/tuios/worktrees"
 WT_DIR=""
+# No name, run in a checkout: reopen it.
+if [[ -z "$WT_NAME" && "$NEW" -eq 0 && -n "$GIT_COMMON" ]]; then REOPEN=1; fi
 if [[ "$REOPEN" -eq 1 && -z "$WT_NAME" ]]; then
     WT_DIR=$(git rev-parse --show-toplevel 2>/dev/null) \
-        || die "--reopen without a name needs to run inside the worktree"
+        || die "reopening needs to run inside the checkout, or a name"
     WT_NAME=$(git -C "$WT_DIR" branch --show-current 2>/dev/null)
     [[ -n "$WT_NAME" ]] || WT_NAME=$(basename "$WT_DIR")
 fi
