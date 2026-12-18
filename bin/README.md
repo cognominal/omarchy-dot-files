@@ -96,18 +96,37 @@ workspace. Bound to SUPER + N in Hyprland.
 ### Usage
 
 ```sh
-tuios-workspace-dev [--harness H] [--shell S] [--no-attach] [WORKTREE_NAME]
+tuios-workspace-dev [--harness H] [--shell S] [--no-attach]
+                    [--reopen] [--yes] [WORKTREE_NAME]
 ```
 
 With a name, the worktree and its branch are created under that name; without
 one, you are prompted. The name must start with a letter or digit and may use
-letters, digits, dots, hyphens and underscores.
+letters, digits, dots, hyphens, underscores and slashes (a `/` becomes `-` in
+the folder name).
 
 - `--harness H`: the agent on workspace 1: `omp` (default), `claude`,
   `codex`, `pi` or any program. `$TWD_HARNESS` sets the default.
 - `--shell S`: `zsh`, `irak` or `auto` (default): irak in `cognominal---rak`
   worktrees, zsh elsewhere. `$TWD_SHELL` sets the default.
 - `--no-attach`: leave the session detached.
+- `--reopen`: with no name, reopen the checkout you are in (a worktree, or
+  the clone itself) instead of making a new one.
+- `--yes`: close the old sessions without asking.
+
+### Reopening
+
+When the name is a branch already checked out (in a worktree or in the clone
+itself), or `~/wt/<repo>/<name>` exists, nothing new is created: that
+checkout is reopened. After you confirm, the sessions open in it are renamed
+`<name>-closing-<pid>`, a new session takes the old name and gets the four
+workspaces, the clients showing the old sessions move to it, and the old
+sessions are closed. What ran in them is lost: agents, unsaved nvim buffers.
+Without `--harness`, the harness the old session ran on workspace 1 is
+started again.
+
+Run from a pane of the session being reopened, the closing happens in a
+detached process, since closing a session kills what runs in it.
 
 The repo is chosen the same way both times:
 

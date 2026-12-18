@@ -17,7 +17,8 @@ warn() { echo "$SCRIPT_NAME: warning: $*" >&2; }
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     cat <<'EOF'
-Usage: tuios-workspace-dev [--harness H] [--shell S] [--no-attach] [WORKTREE_NAME]
+Usage: tuios-workspace-dev [--harness H] [--shell S] [--no-attach]
+                           [--reopen] [--yes] [WORKTREE_NAME]
 
 Creates a tuios session backed by a new git worktree of a repo
 (~/wt/<repo>/<branch>), with one tool per workspace, each named after it:
@@ -31,6 +32,14 @@ pick when it knows several.
 WORKTREE_NAME names the new worktree and its branch. Without it, you are
 prompted for one.
 
+When WORKTREE_NAME is already checked out, in a worktree or in the clone
+itself, or ~/wt/<repo>/<WORKTREE_NAME> exists, that checkout is reopened
+instead: its sessions are closed, after you confirm, and a new
+session takes the same name, with the four workspaces laid out again.
+Whatever ran in the old panes is lost (agents, unsaved nvim buffers).
+Without --harness, the harness the old session ran on workspace 1 is
+started again.
+
 Options:
   --harness H  agent on workspace 1: omp (default; DeepSeek via OpenRouter),
                claude, codex, pi, or any program. Default from $TWD_HARNESS.
@@ -38,6 +47,9 @@ Options:
                cognominal---rak worktrees, zsh elsewhere. Default from
                $TWD_SHELL.
   --no-attach  leave the session detached (attach with: tuios attach NAME)
+  --reopen     with no WORKTREE_NAME: reopen the checkout you are in (a
+               worktree or the clone), rather than make a new one
+  --yes        close the old sessions without asking
 
 irak is the worktree's own ./rak when it is built, else the one of the
 rak worktree (~/wt/cognominal---rak/rak/rak).
@@ -49,6 +61,7 @@ Examples:
   tuios-workspace-dev fix-login
   tuios-workspace-dev --harness claude parse-heredoc
   tuios-workspace-dev            # prompts for the name
+  tuios-workspace-dev --reopen   # in a pane: rebuild this session
 EOF
     exit 0
 fi
@@ -57,30 +70,42 @@ HARNESS="${TWD_HARNESS:-omp}"
 SHELL_KIND="${TWD_SHELL:-auto}"
 WT_NAME=""
 ATTACH=1
+REOPEN=0
+YES=0
+HARNESS_GIVEN=0
+[[ -z "${TWD_HARNESS:-}" ]] || HARNESS_GIVEN=1
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --harness) [[ $# -ge 2 ]] || die "--harness needs a value"; HARNESS="$2"; shift 2 ;;
-        --harness=*) HARNESS="${1#*=}"; shift ;;
+        --harness) [[ $# -ge 2 ]] || die "--harness needs a value"; HARNESS="$2"; HARNESS_GIVEN=1; shift 2 ;;
+        --harness=*) HARNESS="${1#*=}"; HARNESS_GIVEN=1; shift ;;
         --shell) [[ $# -ge 2 ]] || die "--shell needs a value"; SHELL_KIND="$2"; shift 2 ;;
         --shell=*) SHELL_KIND="${1#*=}"; shift ;;
         --no-attach) ATTACH=0; shift ;;
+        --reopen) REOPEN=1; shift ;;
+        --yes|-y) YES=1; shift ;;
         -*) die "unknown option '$1' (see: $SCRIPT_NAME --help)" ;;
         *) [[ -z "$WT_NAME" ]] || die "too many arguments (see: $SCRIPT_NAME --help)"
            WT_NAME="$1"; shift ;;
     esac
 done
 case "$SHELL_KIND" in zsh|irak|auto) ;; *) die "--shell must be zsh, irak or auto" ;; esac
-# The pane and workspace name: the program, without its arguments or path.
-HARNESS_NAME="${HARNESS%% *}"
-HARNESS_NAME="${HARNESS_NAME##*/}"
+harness_name() { local n="${1%% *}"; printf '%s' "${n##*/}"; }
 
-if [[ -n "$WT_NAME" && ! "$WT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
-    die "invalid worktree name '$WT_NAME' — use letters, digits, dots, hyphens, or underscores"
+if [[ -n "$WT_NAME" && ! "$WT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]]; then
+    die "invalid worktree name '$WT_NAME' — use letters, digits, dots, hyphens, underscores or slashes"
 fi
 
 # --- bail if the tuios daemon isn't running ---
 
 tuios ls >/dev/null 2>&1 || die "tuios daemon is not running (try: tuios)"
+
+# The session of the pane this runs in, if any. Not $TUIOS_SESSION: a pane
+# keeps the name its session had when the pane started.
+CUR_SESSION=""
+if [[ -n "${TUIOS_PANE_ID:-}" ]]; then
+    CUR_SESSION=$(tuios list-windows --all --json 2>/dev/null | jq -r --arg w "$TUIOS_PANE_ID" \
+        'first(.panes[]? | select(.window_id == $w) | .session) // empty')
+fi
 
 # --- discover the source repo ---
 # Strategy:
@@ -142,34 +167,104 @@ CURRENT_BRANCH=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null) ||
     CURRENT_BRANCH="HEAD"
 }
 
-# --- ask for worktree name, when it was not given ---
+# --- which worktree: an existing one to reopen, or a new one ---
+
+WT_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/tuios/worktrees"
+WT_DIR=""
+if [[ "$REOPEN" -eq 1 && -z "$WT_NAME" ]]; then
+    WT_DIR=$(git rev-parse --show-toplevel 2>/dev/null) \
+        || die "--reopen without a name needs to run inside the worktree"
+    WT_NAME=$(git -C "$WT_DIR" branch --show-current 2>/dev/null)
+    [[ -n "$WT_NAME" ]] || WT_NAME=$(basename "$WT_DIR")
+fi
 
 if [[ -z "$WT_NAME" ]]; then
     WT_NAME=$(omarchy-menu-input "Worktree name ($REPO_NAME)" --width 400) || die "cancelled"
 
-    if [[ ! "$WT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
-        die "invalid worktree name '$WT_NAME' — use letters, digits, dots, hyphens, or underscores"
+    if [[ ! "$WT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]]; then
+        die "invalid worktree name '$WT_NAME' — use letters, digits, dots, hyphens, underscores or slashes"
     fi
 fi
 
-# --- let tuios create the worktree + session ---
-# tuios worktree new runs git worktree add into
-# ~/.local/share/tuios/worktrees/<repo>/<branch> (= ~/wt/<repo>/<branch>) and
-# creates the session, grouped under the parent repo in the rail. --detach
-# keeps it headless until the work is done; the client is moved to it at the
-# end.
+# An existing checkout of WT_NAME: a worktree (or the clone itself) on that
+# branch, else a worktree folder of that name.
+if [[ -z "$WT_DIR" ]]; then
+    WT_DIR=$(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | awk -v b="refs/heads/$WT_NAME" '
+        /^worktree / { path = substr($0, 10) }
+        $1 == "branch" && $2 == b { print path; exit }')
+fi
+if [[ -z "$WT_DIR" && -d "$WT_ROOT/$REPO_NAME/${WT_NAME//\//-}" ]]; then
+    WT_DIR="$WT_ROOT/$REPO_NAME/${WT_NAME//\//-}"
+fi
+[[ "$REOPEN" -eq 0 || -n "$WT_DIR" ]] || die "no checkout of $WT_NAME in $REPO_NAME to reopen"
 
-echo "creating worktree $WT_NAME in $REPO_NAME (based on $CURRENT_BRANCH) ..."
-RESPONSE=$(tuios worktree new "$WT_NAME" --repo "$REPO_ROOT" --detach --json 2>&1) \
-    || die "tuios worktree new failed: $RESPONSE"
+OLD_SESSIONS=()
+if [[ -n "$WT_DIR" ]]; then
+    # --- reopen: a new session in the existing checkout ---
+    # The old sessions are renamed out of the way, the new one takes the
+    # old name, and once it is laid out the clients move to it and the old
+    # ones are closed (see the end).
+    mapfile -t OLD_SESSIONS < <(tuios worktree ls --json 2>/dev/null \
+        | jq -r --arg d "$WT_DIR" '.[]? | select(.path == $d) | .session')
 
-SESSION=$(printf '%s\n' "$RESPONSE" | jq -r '.session // empty')
-WT_DIR=$(printf '%s\n' "$RESPONSE" | jq -r '.path // empty')
-SH_WINDOW=$(printf '%s\n' "$RESPONSE" | jq -r '.window_id // empty')
+    if [[ ${#OLD_SESSIONS[@]} -gt 0 ]]; then
+        if [[ "$YES" -eq 0 ]]; then
+            QUESTION="Close ${OLD_SESSIONS[*]} and reopen it? What runs there is lost."
+            if [[ -t 0 && -t 2 ]]; then
+                read -r -p "$QUESTION [y/N] " ANSWER
+                [[ "$ANSWER" == [yY]* ]] || die "cancelled"
+            else
+                ANSWER=$(omarchy-menu-select "$QUESTION" "No" "Yes" -- --width 600) || die "cancelled"
+                [[ "$ANSWER" == Yes ]] || die "cancelled"
+            fi
+        fi
+        FINAL_SESSION="${OLD_SESSIONS[0]}"
+        # Without --harness, start again what workspace 1 ran.
+        if [[ "$HARNESS_GIVEN" -eq 0 ]]; then
+            OLD_HARNESS=$(tuios list-windows -s "$FINAL_SESSION" --json 2>/dev/null \
+                | jq -r 'first(.windows[]? | select(.workspace == 1) | .custom_name) // empty')
+            case "$OLD_HARNESS" in
+                claude|omp|pi|codex|opencode|gemini) HARNESS="$OLD_HARNESS" ;;
+            esac
+        fi
+    else
+        # the name tuios worktree new would give it: <repo>-<branch>
+        FINAL_SESSION=$(printf '%s-%s' "$REPO_NAME" "$WT_NAME" | sed -E 's/[^A-Za-z0-9._]+/-/g')
+    fi
 
-test -n "$SESSION"   || die "could not determine the session name"
-test -n "$WT_DIR"    || die "could not determine the worktree path"
-test -n "$SH_WINDOW" || die "could not determine the initial window id"
+    for i in "${!OLD_SESSIONS[@]}"; do
+        tuios rename-session "${OLD_SESSIONS[$i]}" "${OLD_SESSIONS[$i]}-closing-$$" >/dev/null 2>&1 \
+            || die "could not rename ${OLD_SESSIONS[$i]} out of the way"
+        OLD_SESSIONS[$i]="${OLD_SESSIONS[$i]}-closing-$$"
+    done
+    SESSION="$FINAL_SESSION"
+    echo "reopening $WT_DIR as $SESSION ..."
+    tuios new "$SESSION" --detach --cwd "$WT_DIR" >/dev/null 2>&1 \
+        || die "could not create a session in $WT_DIR"
+    SH_WINDOW=$(tuios list-windows -s "$SESSION" --json 2>/dev/null \
+        | jq -r 'first(.windows[]?.window_id) // empty')
+    test -n "$SH_WINDOW" || die "could not determine the initial window id"
+else
+    # --- let tuios create the worktree + session ---
+    # tuios worktree new runs git worktree add into
+    # ~/.local/share/tuios/worktrees/<repo>/<branch> (= ~/wt/<repo>/<branch>)
+    # and creates the session, grouped under the parent repo in the rail.
+    # --detach keeps it headless until the work is done; the client is moved
+    # to it at the end.
+
+    echo "creating worktree $WT_NAME in $REPO_NAME (based on $CURRENT_BRANCH) ..."
+    RESPONSE=$(tuios worktree new "$WT_NAME" --repo "$REPO_ROOT" --detach --json 2>&1) \
+        || die "tuios worktree new failed: $RESPONSE"
+
+    SESSION=$(printf '%s\n' "$RESPONSE" | jq -r '.session // empty')
+    WT_DIR=$(printf '%s\n' "$RESPONSE" | jq -r '.path // empty')
+    SH_WINDOW=$(printf '%s\n' "$RESPONSE" | jq -r '.window_id // empty')
+
+    test -n "$SESSION"   || die "could not determine the session name"
+    test -n "$WT_DIR"    || die "could not determine the worktree path"
+    test -n "$SH_WINDOW" || die "could not determine the initial window id"
+fi
+HARNESS_NAME=$(harness_name "$HARNESS")
 
 # --- workspace 4: the shell ---
 # The pane the new session comes with is the shell. In rak worktrees it runs
@@ -226,6 +321,19 @@ tuios new-window -s "$SESSION" lg --workspace 3 --cwd "$WT_DIR" --no-focus -- la
 tuios set-workspace-name 3 lg -s "$SESSION" >/dev/null 2>&1 \
     || warn "could not name workspace 3"
 
+# --- reopen: move the clients of the old sessions to the new one ---
+
+if [[ ${#OLD_SESSIONS[@]} -gt 0 ]]; then
+    tuios list-clients --json 2>/dev/null | jq -r '.[]? | "\(.client_id)\t\(.session)"' \
+        | while IFS=$'\t' read -r client sess; do
+            for old in "${OLD_SESSIONS[@]}"; do
+                [[ "$sess" == "$old" ]] || continue
+                tuios switch-session "$SESSION" --client "$client" >/dev/null 2>&1 \
+                    || warn "could not move client $client to $SESSION"
+            done
+        done
+fi
+
 # --- show the new session, on the harness workspace ---
 
 tuios select-workspace 1 -s "$SESSION" >/dev/null 2>&1 || true
@@ -234,7 +342,7 @@ if [[ "$ATTACH" -eq 0 ]]; then
     echo "left detached; open it with: tuios attach $SESSION"
 elif [[ -n "${TUIOS_ENV:-}" ]]; then
     # Inside a pane: move the client that shows this session to the new one.
-    tuios switch-session "$SESSION" -s "${TUIOS_SESSION:-}" >/dev/null 2>&1 \
+    tuios switch-session "$SESSION" -s "$CUR_SESSION" >/dev/null 2>&1 \
         || warn "could not switch the client to $SESSION (attach with: tuios attach $SESSION)"
 else
     CLIENT=$(tuios list-clients --json 2>/dev/null \
@@ -248,6 +356,24 @@ else
     else
         echo "no client is attached; open the session with: tuios attach $SESSION"
     fi
+fi
+
+# --- reopen: close the old sessions ---
+# This may run inside one of them, and closing it kills its processes, so
+# then it runs in a process of its own.
+
+if [[ ${#OLD_SESSIONS[@]} -gt 0 ]]; then
+    INSIDE_OLD=0
+    for old in "${OLD_SESSIONS[@]}"; do [[ "$CUR_SESSION" == "$old" ]] && INSIDE_OLD=1; done
+    if [[ "$INSIDE_OLD" -eq 1 ]]; then
+        echo "session $SESSION reopened in $WT_DIR; closing this one"
+        setsid -f bash -c 'sleep 1; for s in "$@"; do tuios kill-session "$s"; done' _ \
+            "${OLD_SESSIONS[@]}" </dev/null >/dev/null 2>&1
+        exit 0
+    fi
+    for old in "${OLD_SESSIONS[@]}"; do
+        tuios kill-session "$old" >/dev/null 2>&1 || warn "could not close $old"
+    done
 fi
 
 echo "session $SESSION ready in $WT_DIR: $HARNESS_NAME | nvim | lg | $SHELL_KIND"

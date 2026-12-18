@@ -19,6 +19,14 @@
 
 `tuios-workspace-dev --no-attach {{worktree_name}}`
 
+- Rebuild the session of the worktree (or clone) you are in, after confirming:
+
+`tuios-workspace-dev --reopen`
+
+- Reopen an existing worktree by its branch name, without asking:
+
+`tuios-workspace-dev --yes {{branch}}`
+
 - Be prompted for the worktree name (and the repo, from a keybinding):
 
 `tuios-workspace-dev`
