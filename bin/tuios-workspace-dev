@@ -72,6 +72,12 @@ EOF
     exit 0
 fi
 
+# The tuios the daemon runs, as the zsh alias does: ~/bin, first on PATH, may
+# hold an older build.
+TUIOS_BIN=tuios
+[[ -x "$HOME/.local/bin/tuios" ]] && TUIOS_BIN="$HOME/.local/bin/tuios"
+tuios() { command "$TUIOS_BIN" "$@"; }
+
 HARNESS="${TWD_HARNESS:-claude}"
 SHELL_KIND="${TWD_SHELL:-auto}"
 WT_NAME=""
@@ -364,7 +370,7 @@ else
         tuios switch-session "$SESSION" --client "$CLIENT" >/dev/null 2>&1 \
             || warn "could not switch the client to $SESSION (attach with: tuios attach $SESSION)"
     elif command -v ghostty >/dev/null 2>&1; then
-        ghostty -e tuios attach "$SESSION" >/dev/null 2>&1 &
+        ghostty -e "$TUIOS_BIN" attach "$SESSION" >/dev/null 2>&1 &
         disown 2>/dev/null || true
     else
         echo "no client is attached; open the session with: tuios attach $SESSION"
@@ -391,5 +397,5 @@ fi
 
 echo "session $SESSION ready in $WT_DIR: $HARNESS_NAME | nvim | lg | $SHELL_KIND"
 if [[ "${ATTACH_HERE:-0}" -eq 1 ]]; then
-    exec tuios attach "$SESSION"
+    exec "$TUIOS_BIN" attach "$SESSION"
 fi

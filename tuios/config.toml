@@ -142,6 +142,9 @@ shared_borders = false
 border_focused_color = ''
 border_unfocused_color = ''
 window_title_format = ''
+# Keep "tuios" in the host terminal's title: Hyprland's ALT+TAB binding
+# (hypr/bindings.lua) looks for it to send the key to tuios.
+host_title = 'tuios {session}: {title}'
 zoom_max_width = 0
 niri_reverse_scroll = false
 niri_scroll_cells = 8
