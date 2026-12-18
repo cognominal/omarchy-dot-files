@@ -1,0 +1,24 @@
+# tuios-workspace-dev
+
+> Create a tuios session backed by a new git worktree in ~/wt, with workspaces 1 harness, 2 nvim, 3 lg, 4 zsh or irak.
+> Personal script, bound to SUPER + N; see `tuios-workspace-dev --help`.
+
+- Create a dev session for a named worktree, from the repo you run this from (harness omp):
+
+`tuios-workspace-dev {{worktree_name}}`
+
+- Use Claude Code as the harness:
+
+`tuios-workspace-dev --harness claude {{worktree_name}}`
+
+- Force zsh, or irak, on workspace 4 (default: irak in rak repos):
+
+`tuios-workspace-dev --shell {{zsh|irak}} {{worktree_name}}`
+
+- Create it without switching to it:
+
+`tuios-workspace-dev --no-attach {{worktree_name}}`
+
+- Be prompted for the worktree name (and the repo, from a keybinding):
+
+`tuios-workspace-dev`

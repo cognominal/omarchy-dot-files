@@ -2,6 +2,12 @@
 
 Personal scripts. Documented here as they gain enough behavior to need it.
 
+Every script supports `-h` / `--help`, and each has a personal tldr page in
+[`tldr-pages/`](tldr-pages/) so `tldr <script>` works offline. After adding
+a script or changing its page, run `install-tldr-pages` to refresh the
+tldr client cache (`tldr --clear-cache` wipes those pages; re-run the
+installer).
+
 ## charm-git-repos
 
 Interactive TUI (built on [`gum`](https://github.com/charmbracelet/gum)) for
@@ -72,3 +78,100 @@ with `fd` and matching the `---` separator.
   will fail to update rather than merge or rebase.
 - `gh repo list` is capped at 100 repos per user; users with more repos will
   only see the first 100 returned by the GitHub API.
+
+## tuios-workspace-dev
+
+Spin up a whole dev session in one shot: a new git worktree of a repo, and a
+tuios session with an agent harness, nvim, lazygit and a shell, one per
+workspace. Bound to SUPER + N in Hyprland.
+
+### Requirements
+
+- `tuios` with a running daemon
+- `git`
+- `jq` (or `jaq` as `jq`)
+- the harness on `PATH`: `omp` (oh-my-pi) by default
+- `omarchy-menu-input` and `omarchy-menu-select` for the prompts
+
+### Usage
+
+```sh
+tuios-workspace-dev [--harness H] [--shell S] [--no-attach] [WORKTREE_NAME]
+```
+
+With a name, the worktree and its branch are created under that name; without
+one, you are prompted. The name must start with a letter or digit and may use
+letters, digits, dots, hyphens and underscores.
+
+- `--harness H`: the agent on workspace 1: `omp` (default), `claude`,
+  `codex`, `pi` or any program. `$TWD_HARNESS` sets the default.
+- `--shell S`: `zsh`, `irak` or `auto` (default): irak in `cognominal---rak`
+  worktrees, zsh elsewhere. `$TWD_SHELL` sets the default.
+- `--no-attach`: leave the session detached.
+
+The repo is chosen the same way both times:
+
+1. The repo of the directory you run it from (a pane's directory when run
+   from a tuios pane). Inside a linked worktree, that is its main checkout.
+2. Otherwise, every repo tuios knows: pane directories of every session, and
+   the parent repo of every worktree session. One is used directly; with
+   several, you pick one.
+
+`tuios worktree new` then runs `git worktree add` (under
+`~/wt/<repo>/<branch>`, that is `~/.local/share/tuios/worktrees`), creates the
+session linked to the parent repo, and the new session appears under it in
+the rail.
+
+### Workspaces
+
+- 1, the harness: `tuios start-agent H` in the worktree
+- 2, `nvim`: `nvim .` (LazyVim)
+- 3, `lg`: `lazygit`
+- 4, `zsh` or `irak`: the session's first shell; for irak, `./rak` is typed
+  into it, so leaving irak drops back to zsh
+
+irak is the worktree's own `./rak` when it has a build (`rakudo-m` beside
+it), else the one in `~/wt/cognominal---rak/rak`. Without either, workspace 4
+stays zsh.
+
+It ends focused on workspace 1. When run from inside a tuios pane
+(`TUIOS_ENV` set), the current client is switched to the new session; run
+from outside, it switches an attached client, or opens `ghostty` on the
+session, or prints the `tuios attach` command.
+
+### Notes / gotchas
+
+- The session and worktree are kept on failure: a pane is never silently
+  closed; the warnings say what was not named or moved.
+- The harness is given 60 s to report ready; if it does not (a trust
+  question, say), the pane stays for you to answer.
+
+## lss
+
+List the Claude Code sessions that have a name, newest first, from every
+project folder. `/resume` only shows the current folder's sessions and
+cannot show only the named ones.
+
+### Requirements
+
+- `jq`
+
+### Usage
+
+```sh
+lss [PATTERN]
+```
+
+Each line gives the date the session was last used, its name, its session
+id and the folder it started in (with `~` for your home). With `PATTERN`,
+only names that match it (`grep -i`) are listed. Resume one with
+`cd FOLDER && claude --resume NAME`.
+
+A session gets its name from `/rename` inside Claude or `claude -n NAME` at
+start; the last rename wins.
+
+### Notes / gotchas
+
+- It reads the `custom-title` entries of `~/.claude/projects/*/*.jsonl`,
+  an internal format Claude Code may change. Set `CLAUDE_PROJECTS_DIR` to
+  read another folder.
