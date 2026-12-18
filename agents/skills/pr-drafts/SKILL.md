@@ -27,7 +27,7 @@ Tables must fit an 80-column `glow -p` without wrapping cells: one or two words 
 
 ## Only durable paths
 
-Never cite a path under `/tmp`, a Claude scratchpad or any other temporary directory in pr-drafts files: it will be gone when the reader looks. Before recording a branch or file, move it somewhere durable (a clone in `~/git/<owner>---<repo>`, a patch in the repo folder) and cite that.
+Never cite a path under `/tmp`, a Claude scratchpad or any other temporary directory in pr-drafts files: it will be gone when the reader looks. Before recording a branch or file, move it somewhere durable (a worktree in `~/wt/<owner>---<repo>/<branch>` of the clone in `~/git/<owner>---<repo>`, a patch in the repo folder) and cite that.
 
 ## Every change
 
