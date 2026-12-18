@@ -2,12 +2,154 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/home/cog/.claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 310
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "ElicitationResult": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | socat -t \"$w\" -T \"$w\" - \"UNIX-CONNECT:$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
           }
         ]
       }
@@ -18,9 +160,40 @@
     "command": "bash /home/cog/.claude/statusline.sh",
     "padding": 0
   },
+  "enabledPlugins": {
+    "clangd-lsp@claude-plugins-official": true
+  },
   "modelSettings": {
     "claude-opus-5-5": {
+      "effortLevel": "medium",
       "autoCompactWindow": 200000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
     }
   },
   "theme": "dark",
@@ -51,8 +224,5 @@
       "**Trusted repo**: /home/cog/.local/share/tuios/worktrees/cognominal---rakudo/rak (origin: https://github.com/cognominal/rak.git, public; upstream: https://github.com/rakudo/rakudo.git) — this is a public repo, so only this repo's own work belongs here; confidential material is not cleared by visibility alone, and secrets/sensitive data are never cleared into it regardless of visibility",
       "**Org-specific CLIs**: None configured"
     ]
-  },
-  "enabledPlugins": {
-    "clangd-lsp@claude-plugins-official": true
   }
 }
