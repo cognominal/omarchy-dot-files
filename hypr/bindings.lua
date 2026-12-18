@@ -50,8 +50,8 @@ o.bind("SUPER + SHIFT + K", "On-Screen Keyboard", "omarchy-shell shell toggle io
 -- The plugin flashes "Key visualizer on/off" in its own card on each toggle
 o.bind("SUPER + R", "Key visualizer", "omarchy-shell key-visualizer toggle")
 
--- SUPER + N is free — create a herdr workspace with pi, lazygit, and nvim tabs
-o.bind("SUPER + N", "New dev workspace", "herdr-workspace-dev")
+-- SUPER + N: new worktree + tuios session (harness, nvim, lg, zsh/irak)
+o.bind("SUPER + N", "New dev worktree session", "tuios-workspace-dev")
 
 o.bind("SUPER + CTRL + T", "btop", "foot btop")
 
