@@ -214,14 +214,35 @@ if [[ -z "$WT_DIR" && -d "$WT_ROOT/$REPO_NAME/${WT_NAME//\//-}" ]]; then
 fi
 [[ "$REOPEN" -eq 0 || -n "$WT_DIR" ]] || die "no checkout of $WT_NAME in $REPO_NAME to reopen"
 
+# The sessions most of whose panes are in checkout $1, in tuios's order.
+sessions_of() {
+    local want=$1 sess cwd top
+    declare -A top_of=() total=() inside=()
+    local -a order=()
+    while IFS=$'\t' read -r sess cwd; do
+        [[ -n "${total[$sess]+x}" ]] || { order+=("$sess"); total[$sess]=0; inside[$sess]=0; }
+        total[$sess]=$(( total[$sess] + 1 ))
+        if [[ -z "${top_of[$cwd]+x}" ]]; then
+            top_of[$cwd]=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || true)
+        fi
+        [[ "${top_of[$cwd]}" == "$want" ]] && inside[$sess]=$(( inside[$sess] + 1 ))
+    done < <(tuios ls --json 2>/dev/null \
+        | jq -r '.[]? | .name as $s | .windows[]? | select(.cwd != null and .cwd != "") | "\($s)\t\(.cwd)"')
+    for sess in "${order[@]}"; do
+        (( inside[$sess] * 2 > total[$sess] )) && printf '%s\n' "$sess"
+    done
+    return 0
+}
+
 OLD_SESSIONS=()
 if [[ -n "$WT_DIR" ]]; then
     # --- reopen: a new session in the existing checkout ---
     # The old sessions are renamed out of the way, the new one takes the
     # old name, and once it is laid out the clients move to it and the old
     # ones are closed (see the end).
-    mapfile -t OLD_SESSIONS < <(tuios worktree ls --json 2>/dev/null \
-        | jq -r --arg d "$WT_DIR" '.[]? | select(.path == $d) | .session')
+    # A session belongs to the checkout most of its panes are in: tuios's own
+    # notion follows the focused pane, so a `cd` there would move it.
+    mapfile -t OLD_SESSIONS < <(sessions_of "$WT_DIR")
 
     if [[ ${#OLD_SESSIONS[@]} -gt 0 ]]; then
         if [[ "$YES" -eq 0 ]]; then
