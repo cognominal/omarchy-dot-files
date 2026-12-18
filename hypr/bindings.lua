@@ -51,7 +51,7 @@ o.bind("SUPER + SHIFT + K", "On-Screen Keyboard", "omarchy-shell shell toggle io
 o.bind("SUPER + R", "Key visualizer", "omarchy-shell key-visualizer toggle")
 
 -- SUPER + N: new worktree + tuios session (harness, nvim, lg, zsh/irak)
-o.bind("SUPER + N", "New dev worktree session", "tuios-workspace-dev")
+o.bind("SUPER + N", "New dev worktree session", os.getenv("HOME") .. "/bin/tuios-workspace-dev")
 
 o.bind("SUPER + CTRL + T", "btop", "foot btop")
 
