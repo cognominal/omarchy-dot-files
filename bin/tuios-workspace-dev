@@ -43,12 +43,16 @@ Without --harness, the harness the old session ran on workspace 1 is
 started again.
 
 Options:
-  --harness H  agent on workspace 1: omp (default; DeepSeek via OpenRouter),
-               claude, codex, pi, or any program. Default from $TWD_HARNESS.
+  --harness H  agent on workspace 1: claude (default; Claude Code), omp
+               (DeepSeek via OpenRouter), codex, pi, or any program. Default from $TWD_HARNESS.
   --shell S    workspace 4: zsh, irak, or auto (default): irak in
                cognominal---rak worktrees, zsh elsewhere. Default from
                $TWD_SHELL.
   --no-attach  leave the session detached (attach with: tuios attach NAME)
+
+Where the session shows: run in a tuios pane, that client switches to it;
+run in another terminal, tuios attaches in that terminal; run with no
+terminal (SUPER+N), an attached client switches, or Ghostty opens on it.
   --new        with no WORKTREE_NAME, in a checkout: prompt for the name of
                a new worktree rather than reopen the checkout
   --yes        close the old sessions without asking
@@ -68,7 +72,7 @@ EOF
     exit 0
 fi
 
-HARNESS="${TWD_HARNESS:-omp}"
+HARNESS="${TWD_HARNESS:-claude}"
 SHELL_KIND="${TWD_SHELL:-auto}"
 WT_NAME=""
 ATTACH=1
@@ -350,6 +354,9 @@ elif [[ -n "${TUIOS_ENV:-}" ]]; then
     # Inside a pane: move the client that shows this session to the new one.
     tuios switch-session "$SESSION" -s "$CUR_SESSION" >/dev/null 2>&1 \
         || warn "could not switch the client to $SESSION (attach with: tuios attach $SESSION)"
+elif [[ -t 0 && -t 1 ]]; then
+    # In a terminal outside tuios: attach in this terminal, at the end.
+    ATTACH_HERE=1
 else
     CLIENT=$(tuios list-clients --json 2>/dev/null \
         | jq -r 'first(.[]? | select(.session != "") | .client_id) // empty' || true)
@@ -383,3 +390,6 @@ if [[ ${#OLD_SESSIONS[@]} -gt 0 ]]; then
 fi
 
 echo "session $SESSION ready in $WT_DIR: $HARNESS_NAME | nvim | lg | $SHELL_KIND"
+if [[ "${ATTACH_HERE:-0}" -eq 1 ]]; then
+    exec tuios attach "$SESSION"
+fi

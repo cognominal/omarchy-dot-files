@@ -90,7 +90,7 @@ workspace. Bound to SUPER + N in Hyprland, and aliased to `twd` in zsh.
 - `tuios` with a running daemon
 - `git`
 - `jq` (or `jaq` as `jq`)
-- the harness on `PATH`: `omp` (oh-my-pi) by default
+- the harness on `PATH`: `claude` (Claude Code) by default
 - `omarchy-menu-input` and `omarchy-menu-select` for the prompts
 
 ### Usage
@@ -107,7 +107,7 @@ for a name. The name must start with a letter or digit and may use
 letters, digits, dots, hyphens, underscores and slashes (a `/` becomes `-` in
 the folder name).
 
-- `--harness H`: the agent on workspace 1: `omp` (default), `claude`,
+- `--harness H`: the agent on workspace 1: `claude` (default), `omp`,
   `codex`, `pi` or any program. `$TWD_HARNESS` sets the default.
 - `--shell S`: `zsh`, `irak` or `auto` (default): irak in `cognominal---rak`
   worktrees, zsh elsewhere. `$TWD_SHELL` sets the default.
@@ -157,9 +157,10 @@ it), else the one in `~/wt/cognominal---rak/rak`. Without either, workspace 4
 stays zsh.
 
 It ends focused on workspace 1. When run from inside a tuios pane
-(`TUIOS_ENV` set), the current client is switched to the new session; run
-from outside, it switches an attached client, or opens `ghostty` on the
-session, or prints the `tuios attach` command.
+(`TUIOS_ENV` set), the current client is switched to the new session. Run
+in another terminal, it attaches there (`exec tuios attach`). Run with no
+terminal (SUPER + N), it switches an attached client, or opens `ghostty` on
+the session, or prints the `tuios attach` command.
 
 ### Notes / gotchas
 
