@@ -1,7 +1,7 @@
 # tuios-workspace-dev
 
 > Create a tuios session backed by a new git worktree in ~/wt, with workspaces 1 harness, 2 nvim, 3 lg, 4 zsh or irak.
-> Personal script, bound to SUPER + N; see `tuios-workspace-dev --help`.
+> Personal script, bound to SUPER + N, aliased to `twd` in zsh; see `tuios-workspace-dev --help`.
 
 - Create a dev session for a named worktree, from the repo you run this from (harness omp):
 

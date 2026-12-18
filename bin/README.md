@@ -83,7 +83,7 @@ with `fd` and matching the `---` separator.
 
 Spin up a whole dev session in one shot: a new git worktree of a repo, and a
 tuios session with an agent harness, nvim, lazygit and a shell, one per
-workspace. Bound to SUPER + N in Hyprland.
+workspace. Bound to SUPER + N in Hyprland, and aliased to `twd` in zsh.
 
 ### Requirements
 
